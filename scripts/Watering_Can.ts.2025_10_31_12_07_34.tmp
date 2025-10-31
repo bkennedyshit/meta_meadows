@@ -1,0 +1,43 @@
+import * as hz from 'horizon/core';
+
+/**
+ * A WateringCan component that allows players to water plants using a grabbable entity.
+ */
+class WateringCan extends hz.Component<typeof WateringCan> {
+  /**
+   * Initializes the WateringCan component.
+   */
+  start() {
+    // Make the entity grabbable.
+    this.entity.interactionMode.set(hz.EntityInteractionMode.Grabbable);
+
+    // Get the local player.
+    const player = this.world.getLocalPlayer();
+
+    // Connect grab events for watering can
+    this.connectCodeBlockEvent(this.entity, hz.CodeBlockEvents.OnGrabStart, (isRightHand, player) => {
+      this.world.persistentStorage.setPlayerVariable(player, 'holding_watering_can', true);
+    });
+
+    this.connectCodeBlockEvent(this.entity, hz.CodeBlockEvents.OnGrabEnd, (player) => {
+      this.world.persistentStorage.setPlayerVariable(player, 'holding_watering_can', false);
+    });
+
+    // Connect trigger events for watering
+    this.connectCodeBlockEvent(this.entity, hz.CodeBlockEvents.OnPlayerEnterTrigger, (player) => {
+      const isHolding = this.world.persistentStorage.getPlayerVariable(player, 'holding_watering_can');
+      if (isHolding) {
+        const hasWater = this.world.persistentStorage.getPlayerVariable(player, 'can_has_water');
+        if (hasWater) {
+          this.world.ui.showPopupForPlayer(player, 'Watered the plant!', 2);
+          this.world.persistentStorage.setPlayerVariable(player, 'can_has_water', false);
+        } else {
+          this.world.ui.showPopupForPlayer(player, 'The watering can is empty!', 2);
+        }
+      }
+    });
+  }
+}
+
+// Register the WateringCan component.
+hz.Component.register(WateringCan);
